@@ -1,0 +1,11 @@
+# Node dependencies
+/server/node_modules/
+
+# Private environment configuration
+/server/.env
+/server/.env.production
+/server/.env.local
+
+# Locally stored leads and logs
+/server/leads.jsonl
+*.log
