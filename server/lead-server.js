@@ -21,7 +21,7 @@ const CFG = {
   SMTP_PORT: Number(env.SMTP_PORT || 587),
   SMTP_USER: env.SMTP_USER || '',
   SMTP_PASS: env.SMTP_PASS || '',
-  B2BOTIX_API_URL: env.B2BOTIX_API_URL || '',
+  B2BOTIX_API_URL: env.B2BOTIX_API_URL || env.CRM_ENDPOINT || 'https://leadmanagement.b2botix.ai/api/v1/public/leads',
   B2BOTIX_API_KEY: env.B2BOTIX_API_KEY || '',
   RATE_LIMIT: Number(env.RATE_LIMIT || 10), // requests per IP per 10 minutes
 };
@@ -35,7 +35,7 @@ const REQUIRED = {
 };
 const OPTIONAL = {
   company_website: 300, current_acquisition: 100, monthly_enquiries: 50, budget_free_text: 200,
-  challenge_detail: 2000, designation: 150,
+  challenge_detail: 2000, designation: 150, preferred_meeting_date: 10, preferred_meeting_time: 5,
   // "Please specify…" text for Other / Something else answers
   industry_other: 200, bottleneck_other: 200, growth_goal_other: 200, growth_challenges_other: 200,
   phoneCountry: 8, phone_full: 40, requested_slot: 120, type: 30,
@@ -51,10 +51,12 @@ const ATTRIBUTION = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'ut
 const CRM_KEYS = ['company_name', 'company_website', 'industry', 'annual_revenue', 'products_services',
   'target_customers', 'support_type', 'bottleneck', 'growth_goal', 'growth_challenges', 'current_acquisition',
   'monthly_enquiries', 'contact_name', 'designation', 'business_email', 'budget_free_text', 'start_timeline', 'challenge_detail',
-  'industry_other', 'bottleneck_other', 'growth_goal_other', 'growth_challenges_other'];
+  'industry_other', 'bottleneck_other', 'growth_goal_other', 'growth_challenges_other',
+  'preferred_meeting_date', 'preferred_meeting_time'];
 const LABELS = [
   ['contact_name', 'Name'], ['designation', 'Designation'], ['company_name', 'Company'], ['company_website', 'Website'],
   ['business_email', 'Business email'], ['phone_full', 'Phone'],
+  ['preferred_meeting_date', 'Preferred meeting date'], ['preferred_meeting_time', 'Preferred meeting time'],
   ['industry', 'Industry'], ['industry_other', 'Industry (other)'], ['annual_revenue', 'Annual revenue'], ['products_services', 'Products / services'],
   ['target_customers', 'Target customers'], ['support_type', 'Support wanted'],
   ['bottleneck', 'Losing opportunities at'], ['bottleneck_other', 'Losing opportunities at (other)'], ['growth_goal', '12-month growth goal'], ['growth_goal_other', 'Growth goal (other)'],
@@ -66,7 +68,21 @@ const LABELS = [
   ['utm_term', 'UTM term'], ['utm_content', 'UTM content'], ['gclid', 'gclid'], ['fbclid', 'fbclid'],
   ['msclkid', 'msclkid'], ['li_fat_id', 'li_fat_id'], ['referrer', 'Referrer'], ['landing_page', 'Landing page'],
 ];
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// email layout: section heading -> fields (empty ones are hidden)
+const SECTIONS = [
+  ['Contact details', ['contact_name', 'designation', 'business_email', 'phone_full']],
+  ['Preferred meeting', ['preferred_meeting_date', 'preferred_meeting_time']],
+  ['Company information', ['company_name', 'company_website', 'industry', 'industry_other', 'annual_revenue',
+    'products_services', 'target_customers']],
+  ['Growth requirements', ['support_type', 'bottleneck', 'bottleneck_other', 'growth_goal', 'growth_goal_other',
+    'growth_challenges', 'growth_challenges_other', 'current_acquisition', 'monthly_enquiries', 'budget_free_text',
+    'start_timeline', 'challenge_detail', 'growth_problem_card']],
+  ['UTM attribution', ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid',
+    'msclkid', 'li_fat_id', 'referrer', 'landing_page']],
+];
+const EMAIL_TITLE = 'New Lead – MOTMultiply Landing Page';
+const DEDUPE_MS = 10 * 60_000;
+const EMAIL_RE =/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HONEYPOT = 'company_fax';
 
 class BadRequest extends Error {}
@@ -86,6 +102,12 @@ function clean(raw) {
   if (missing.length) throw new BadRequest('Missing: ' + missing.join(', '));
   if (!EMAIL_RE.test(lead.business_email)) throw new BadRequest('Invalid business_email');
   if (lead.phone.replace(/\D/g, '').length < 7) throw new BadRequest('Invalid phone');
+  // optional; when given it must be a real YYYY-MM-DD date, not before yesterday UTC (visitors' "today" varies by time zone)
+  const day = lead.preferred_meeting_date;
+  if (day && (!/^\d{4}-\d\d-\d\d$/.test(day) || isNaN(Date.parse(day))
+    || day < new Date(Date.now() - 86_400_000).toISOString().slice(0, 10))) {
+    throw new BadRequest('Invalid preferred_meeting_date');
+  }
   lead.type = lead.type === 'meeting_request' ? 'meeting_request' : 'lead';
   if (lead.type === 'meeting_request' && !lead.requested_slot) throw new BadRequest('Missing: requested_slot');
   if (!lead.phone_full) lead.phone_full = (lead.phoneCountry || '') + lead.phone.replace(/\D/g, '');
@@ -106,6 +128,26 @@ function rateLimiter(cfg) {
   };
 }
 
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** The lead as an HTML email: one table, a heading row per section, empty fields hidden. */
+function emailHtml(lead) {
+  const label = Object.fromEntries(LABELS);
+  const td = 'padding:8px 12px;border-bottom:1px solid #e6e6e6;vertical-align:top;font-size:14px;line-height:1.5';
+  const rows = SECTIONS.map(([title, keys]) => {
+    const filled = keys.filter((k) => lead[k]);
+    if (!filled.length) return '';
+    return `<tr><th colspan="2" style="padding:18px 12px 8px;text-align:left;font-size:15px;color:#bc422c;border-bottom:2px solid #bc422c">${esc(title)}</th></tr>` +
+      filled.map((k) => `<tr><td style="${td};width:38%;color:#555;font-weight:600">${esc(label[k])}</td>` +
+        `<td style="${td};color:#111;word-break:break-word">${esc(lead[k]).replace(/\n/g, '<br>')}</td></tr>`).join('');
+  }).join('');
+  return `<!doctype html><html><body style="margin:0;padding:16px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:0 auto;background:#fff;border-collapse:collapse">` +
+    `<tr><td colspan="2" style="padding:20px 12px;background:#111;color:#fff"><h1 style="margin:0;font-size:20px">${esc(EMAIL_TITLE)}</h1>` +
+    `<p style="margin:6px 0 0;font-size:13px;color:#ccc">Received: ${esc(lead.received_at || '')}</p></td></tr>` +
+    rows + `</table></body></html>`;
+}
+
 function makeMailer(cfg) {
   const transport = cfg.SMTP_HOST && nodemailer.createTransport({
     host: cfg.SMTP_HOST,
@@ -118,15 +160,15 @@ function makeMailer(cfg) {
   });
   return async (lead) => {
     if (!transport) throw new Error('SMTP_HOST not configured');
-    const kind = lead.type === 'meeting_request' ? 'Meeting request' : 'New lead';
-    const lines = [`${kind} from the MOTM landing page`, `Received: ${lead.received_at}`, '',
+    const lines = [EMAIL_TITLE, `Received: ${lead.received_at}`, '',
       ...LABELS.filter(([k]) => lead[k]).map(([k, label]) => `${label}: ${lead[k]}`)];
     await transport.sendMail({
       from: cfg.MAIL_FROM || cfg.SMTP_USER,
       to: cfg.MAIL_TO,
       replyTo: lead.business_email,
-      subject: `${kind}: ${lead.contact_name} — ${lead.company_name}`,
+      subject: EMAIL_TITLE,
       text: lines.join('\n'),
+      html: emailHtml(lead),
     });
   };
 }
@@ -160,6 +202,8 @@ function createApp(cfg = CFG, deps = {}) {
   const save = deps.save || ((lead) => fs.appendFile(cfg.LEADS_FILE, JSON.stringify(lead) + '\n', 'utf8'));
   const log = deps.log || console;
   const limited = rateLimiter(cfg);
+  // shortcut: in-memory, so it resets on restart and only works with one server process
+  const delivered = new Map();
 
   const app = express();
   app.disable('x-powered-by');
@@ -195,11 +239,22 @@ function createApp(cfg = CFG, deps = {}) {
         return res.status(500).json({ ok: false, error: 'Server error' });
       }
 
+      const key = `${lead.business_email.toLowerCase()}|${lead.phone_full.replace(/\D/g, '')}`;
+      for (const [k, t] of delivered) if (Date.now() - t > DEDUPE_MS) delivered.delete(k);
+
+      // a slot request from a page cached before the slot picker was removed: keep it on disk only
+      if (lead.type === 'meeting_request') return res.json({ ok: true });
+
+      // same person resubmitting (double click, retry, reload) within 10 minutes: no second email/CRM record
+      if (delivered.has(key)) return res.json({ ok: true });
+      delivered.set(key, Date.now()); // claimed before awaiting so parallel duplicates are skipped too
+
       const results = await Promise.allSettled([sendEmail(lead), pushCrm(lead)]);
       results.forEach((r, i) => {
         if (r.status === 'rejected') log.error(`${i ? 'crm' : 'email'} delivery failed for ${lead.business_email}:`, r.reason);
       });
       if (results.every((r) => r.status === 'rejected')) {
+        delivered.delete(key); // nothing went out, so a retry must deliver
         return res.status(502).json({ ok: false, error: 'Delivery failed' });
       }
       res.json({ ok: true });

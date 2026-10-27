@@ -10836,6 +10836,177 @@
       }
     }
 
+    /* desktop: balanced spacing that still lets the full text and its button fit below the nav */
+    @media (min-width: 861px) {
+      .lf-area.lf-intro-on {
+        padding-top: 30px;
+        padding-bottom: 30px;
+      }
+
+      .mlc-side {
+        gap: 22px;
+        padding-top: 30px;
+        padding-bottom: 30px;
+      }
+
+      .lf-journey li {
+        padding-bottom: 14px;
+      }
+
+      .lf-intro-badge {
+        margin-bottom: 14px;
+        padding: 5px 13px;
+      }
+
+      .lf-intro-kicker {
+        margin-bottom: 8px;
+      }
+
+      .lf-intro h3 {
+        margin-bottom: 14px;
+        font-size: 28px;
+      }
+
+      .lf-intro-lead {
+        margin-bottom: 14px;
+      }
+
+      .lf-intro p {
+        margin-bottom: 10px;
+        font-size: 14.5px;
+        line-height: 1.65;
+      }
+
+      .lf-intro-hl {
+        margin: 16px 0 20px !important;
+        padding: 12px 18px;
+      }
+
+      .lf-intro .lf-primary {
+        min-height: 52px;
+      }
+
+      .lf-intro .lf-primary i {
+        width: 36px;
+        height: 36px;
+      }
+    }
+
+    /* phones: same idea, so the button is reachable without a long scroll */
+    @media (max-width: 860px) {
+      .lf-area.lf-intro-on {
+        padding: 18px 16px;
+      }
+
+      .lf-intro-badge {
+        margin-bottom: 10px;
+        padding: 4px 12px;
+        font-size: 12.5px;
+      }
+
+      .lf-intro-kicker {
+        margin-bottom: 6px;
+        font-size: 11px;
+      }
+
+      .lf-intro h3 {
+        margin-bottom: 10px;
+        font-size: 22px;
+      }
+
+      .lf-intro-lead {
+        margin-bottom: 10px;
+        font-size: 15px;
+      }
+
+      .lf-intro p {
+        margin-bottom: 7px;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+
+      .lf-intro-hl {
+        margin: 10px 0 12px !important;
+        padding: 8px 12px;
+      }
+
+      .lf-intro .lf-primary {
+        min-height: 52px;
+        padding-left: 18px;
+        font-size: 14.5px;
+        line-height: 1.3;
+      }
+
+      .lf-intro .lf-primary i {
+        flex: 0 0 auto;
+        width: 36px;
+        height: 36px;
+      }
+    }
+
+    /* taller phones have room to spare: open the spacing up a little */
+    @media (max-width: 860px) and (min-height: 720px) {
+      .lf-area.lf-intro-on {
+        padding: 22px 18px;
+      }
+
+      .lf-intro-badge {
+        margin-bottom: 12px;
+      }
+
+      .lf-intro h3,
+      .lf-intro-lead {
+        margin-bottom: 12px;
+      }
+
+      .lf-intro p {
+        margin-bottom: 10px;
+        line-height: 1.6;
+      }
+
+      .lf-intro-hl {
+        margin: 14px 0 16px !important;
+        padding: 10px 14px;
+      }
+    }
+
+    /* small phones (e.g. 360px wide) */
+    @media (max-width: 380px) {
+      .lf-area.lf-intro-on {
+        padding-top: 12px;
+      }
+
+      .lf-intro-badge {
+        margin-bottom: 6px;
+      }
+
+      .lf-intro h3 {
+        margin-bottom: 8px;
+        font-size: 21px;
+      }
+
+      .lf-intro-lead {
+        margin-bottom: 7px;
+        font-size: 14px;
+      }
+
+      .lf-intro-hl {
+        margin: 8px 0 10px !important;
+        padding: 6px 12px;
+      }
+
+      .lf-intro p {
+        margin-bottom: 5px;
+        font-size: 13.5px;
+        line-height: 1.42;
+      }
+
+      .lf-intro .lf-primary {
+        min-height: 44px;
+        font-size: 14px;
+      }
+    }
+
     /* ---------- Booking (replaces the form after submit) ---------- */
 
     .lf-booking {
@@ -10886,84 +11057,6 @@
       height: 640px;
       border: 1px solid var(--lc-line);
       border-radius: 18px;
-    }
-
-    /* built-in slot picker (used until a booking URL is configured) */
-    .lf-days {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .lf-day {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      min-height: 64px;
-      padding: 8px 4px;
-      border: 1.5px solid #e6e6e6;
-      border-radius: 14px;
-      background: #fcfcfc;
-      color: var(--lc-text);
-      font: inherit;
-      cursor: pointer;
-      transition: border-color .2s ease, background .2s ease;
-    }
-
-    .lf-day small {
-      color: #8a8a8a;
-      font-size: 11.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-
-    .lf-day b {
-      font-size: 18px;
-      font-weight: 800;
-    }
-
-    .lf-day[aria-pressed="true"] {
-      border-color: var(--lc-red);
-      background: var(--lc-red-soft);
-    }
-
-    .lf-slots-label {
-      margin: 0 0 10px;
-      color: var(--lc-muted);
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .lf-slots {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-
-    .lf-slot {
-      min-height: 48px;
-      border: 1.5px solid #e6e6e6;
-      border-radius: 12px;
-      background: #fff;
-      color: var(--lc-text);
-      font: inherit;
-      font-size: 14.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: border-color .2s ease, background .2s ease, color .2s ease;
-    }
-
-    .lf-slot:hover {
-      border-color: rgba(205, 62, 45, .4);
-    }
-
-    .lf-slot[aria-pressed="true"] {
-      border-color: transparent;
-      background: var(--lc-grad);
-      color: #fff;
     }
 
     .lf-confirmed {
@@ -11048,15 +11141,6 @@
         display: none;
       }
 
-      .lf-days {
-        grid-template-columns: repeat(5, minmax(56px, 1fr));
-        overflow-x: auto;
-      }
-
-      .lf-slots {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-
       .lf-embed {
         height: 700px;
       }
@@ -11108,7 +11192,7 @@
           </li>
           <li>
             <span class="lf-journey-num">4</span>
-            <div><b>Book your call</b><span>Pick a time that suits you</span></div>
+            <div><b>Review &amp; Submit</b><span>Complete your details</span></div>
           </li>
         </ol>
 
@@ -11412,6 +11496,19 @@
               <small class="lf-error">Please enter a valid phone number.</small>
             </div>
 
+            <div class="lf-row">
+              <div class="mlc-field lf-q" data-check="date">
+                <label class="lf-label" for="preferredMeetingDate">Preferred meeting date</label>
+                <input class="lf-input" id="preferredMeetingDate" name="preferred_meeting_date" type="date" enterkeyhint="next" />
+                <small class="lf-error">Please choose today or a future date.</small>
+              </div>
+
+              <div class="mlc-field lf-q">
+                <label class="lf-label" for="preferredMeetingTime">Preferred meeting time</label>
+                <input class="lf-input" id="preferredMeetingTime" name="preferred_meeting_time" type="time" enterkeyhint="next" />
+              </div>
+            </div>
+
             <p class="lf-hint">Please note: You will receive a call and a message from our team regarding your enquiry.</p>
           </div>
 
@@ -11598,6 +11695,11 @@
           ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field.querySelector("input").value.trim());
         } else if (type === "phone") {
           ok = field.querySelector('input[type="tel"]').value.replace(/\D/g, "").length >= 7;
+        } else if (type === "date") {
+          // optional, but never in the past (local day; YYYY-MM-DD strings compare correctly)
+          var d = field.querySelector("input").value;
+          var now = new Date();
+          ok = !d || d >= new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
         }
 
         // a shown "Please specify…" box must be filled in too
@@ -11607,6 +11709,10 @@
         field.classList.toggle("invalid", !ok);
         return ok;
       }
+
+      // no past meeting dates (local day, not UTC)
+      var today = new Date();
+      document.getElementById("preferredMeetingDate").min = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
       form.addEventListener("input", function (e) {
         var field = e.target.closest(".mlc-field");
@@ -11830,100 +11936,49 @@
         });
 
         var first = (data.contact_name || "").split(" ")[0];
-        if (first) document.getElementById("lfBookingTitle").textContent = "Thanks, " + first + ". Now pick a time.";
+        var title = document.getElementById("lfBookingTitle");
+        if (first) title.textContent = "Thanks, " + first + ". Now pick a time.";
 
         var cal = document.getElementById("lfCalendar");
 
-        if (BOOKING_URL) {
-          var url = BOOKING_URL + (BOOKING_URL.indexOf("?") > -1 ? "&" : "?") +
-            "name=" + encodeURIComponent(data.contact_name || "") +
-            "&email=" + encodeURIComponent(data.business_email || "") +
-            "&embed_domain=" + encodeURIComponent(location.hostname) +
-            "&embed_type=Inline";
-          cal.innerHTML = '<iframe class="lf-embed" title="Book your growth discussion" src="' + url + '"></iframe>';
-
-          // Calendly posts this message when a meeting is scheduled
-          window.addEventListener("message", function (e) {
-            if (e.data && e.data.event === "calendly.event_scheduled") {
-              track("meeting_booked", { booking_type: "calendar" });
-            }
-          });
-        } else {
-          buildSlotPicker(cal, data);
-        }
-
-        track("calendar_open", { booking_type: BOOKING_URL ? "calendar" : "slot_request" });
-        section.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-
-      function buildSlotPicker(cal, data) {
-        var SLOTS = ["10:00", "11:30", "13:00", "14:30", "16:00", "17:30"];
-        var days = [];
-        var d = new Date();
-        while (days.length < 5) {
-          d.setDate(d.getDate() + 1);
-          if (d.getDay() !== 0 && d.getDay() !== 6) days.push(new Date(d));
-        }
-
-        var picked = { day: 0, slot: null };
-        var fmtDay = function (x) { return x.toLocaleDateString(undefined, { weekday: "short" }); };
-        var fmtFull = function (x) { return x.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" }); };
-
-        cal.innerHTML =
-          '<div class="lf-days" role="group" aria-label="Choose a day">' +
-          days.map(function (x, i) {
-            return '<button type="button" class="lf-day" data-i="' + i + '" aria-pressed="' + (i === 0) + '"><small>' +
-              fmtDay(x) + "</small><b>" + x.getDate() + "</b></button>";
-          }).join("") +
-          "</div>" +
-          '<p class="lf-slots-label">Available times (IST)</p>' +
-          '<div class="lf-slots" role="group" aria-label="Choose a time">' +
-          SLOTS.map(function (s) {
-            return '<button type="button" class="lf-slot" data-s="' + s + '" aria-pressed="false">' + s + "</button>";
-          }).join("") +
-          "</div>" +
-          '<button type="button" class="lf-primary" id="lfConfirm" disabled><span>Choose a time</span><i aria-hidden="true">&rarr;</i></button>';
-
-        var confirm = cal.querySelector("#lfConfirm");
-
-        function refresh() {
-          cal.querySelectorAll(".lf-day").forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === picked.day)); });
-          cal.querySelectorAll(".lf-slot").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.s === picked.slot)); });
-          confirm.disabled = !picked.slot;
-          confirm.querySelector("span").textContent = picked.slot
-            ? "Request " + fmtDay(days[picked.day]) + " " + days[picked.day].getDate() + ", " + picked.slot
-            : "Choose a time";
-        }
-
-        cal.addEventListener("click", function (e) {
-          var day = e.target.closest(".lf-day");
-          var slot = e.target.closest(".lf-slot");
-          if (day) picked.day = Number(day.dataset.i);
-          if (slot) picked.slot = slot.dataset.s;
-          if (day || slot) refresh();
-        });
-
-        confirm.addEventListener("click", function () {
-          var when = fmtFull(days[picked.day]) + ", " + picked.slot + " IST";
-          var req = Object.assign({}, data, { requested_slot: when, type: "meeting_request" });
-
-          confirm.disabled = true;
-          (LEAD_ENDPOINT
-            ? fetch(LEAD_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) })
-            : Promise.resolve()
-          ).finally(function () {
-            track("meeting_booked", { booking_type: "slot_request", requested_slot: when });
-            cal.style.display = "none";
+        if (!BOOKING_URL) {
+          // no calendar: the meeting date/time comes from Contact Details, so go straight to the thank-you
+          title.textContent = title.textContent.replace("Now pick a time.", "You're all set.");
+          var p = data.preferred_meeting_date;
+          var when = [
+            p ? new Date(p.slice(0, 4), p.slice(5, 7) - 1, p.slice(8, 10)).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" }) : "",
+            data.preferred_meeting_time || ""
+          ].filter(Boolean).join(", ");
+          if (when) {
             document.getElementById("lfConfirmedTitle").textContent = "Requested: " + when;
-            var bt = document.getElementById("lfBookingTitle");
-            bt.textContent = bt.textContent.replace("Now pick a time.", "You're all set.");
-            document.getElementById("lfConfirmedText").textContent =
-              "We'll confirm by email shortly.";
-            document.getElementById("lfConfirmed").classList.add("active");
-            journey[LAST].classList.remove("active");
-            journey[LAST].classList.add("done");
-          });
+            track("meeting_booked", { booking_type: "preferred_time", requested_slot: when });
+          } else {
+            document.getElementById("lfConfirmedTitle").textContent = "We've received your details.";
+          }
+          document.getElementById("lfConfirmedText").textContent = "We'll confirm by email shortly.";
+          document.getElementById("lfConfirmed").classList.add("active");
+          journey[LAST].classList.remove("active");
+          journey[LAST].classList.add("done");
+          section.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+
+        var url = BOOKING_URL + (BOOKING_URL.indexOf("?") > -1 ? "&" : "?") +
+          "name=" + encodeURIComponent(data.contact_name || "") +
+          "&email=" + encodeURIComponent(data.business_email || "") +
+          "&embed_domain=" + encodeURIComponent(location.hostname) +
+          "&embed_type=Inline";
+        cal.innerHTML = '<iframe class="lf-embed" title="Book your growth discussion" src="' + url + '"></iframe>';
+
+        // Calendly posts this message when a meeting is scheduled
+        window.addEventListener("message", function (e) {
+          if (e.data && e.data.event === "calendly.event_scheduled") {
+            track("meeting_booked", { booking_type: "calendar" });
+          }
         });
+
+        track("calendar_open", { booking_type: "calendar" });
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
       }
 
       render();

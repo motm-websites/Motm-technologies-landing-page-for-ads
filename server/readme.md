@@ -7,7 +7,7 @@ The landing page form posts JSON to `/api/lead`. `lead-server.js` (Node 20+, Exp
 3. emails it to `hello@motm.tech` (Reply-To = the lead's email),
 4. pushes it to B2Botix CRM.
 
-It returns `200` if the lead was saved and at least one of email/CRM succeeded, otherwise an error, which makes the form show its existing "something went wrong" message. The meeting-slot request after submit goes to the same endpoint (`type: "meeting_request"`) and triggers a second email/CRM push.
+It returns `200` if the lead was saved and at least one of email/CRM succeeded, otherwise an error, which makes the form show its existing "something went wrong" message. Each lead sends exactly one email and one CRM record, immediately; the meeting date/time come from the form's Preferred Meeting Date/Time fields. The same email + phone resubmitted within 10 minutes is saved but not re-sent. A `type: "meeting_request"` (sent only by pages cached from before the slot picker was removed) is saved but not emailed or pushed. The CRM URL comes from `B2BOTIX_API_URL` (or `CRM_ENDPOINT`), defaulting to `https://leadmanagement.b2botix.ai/api/v1/public/leads`.
 
 ## Deploy on the VPS (Ubuntu/Debian with nginx)
 

@@ -5,6 +5,9 @@ const { test, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { createApp, CFG } = require('./lead-server');
 
+// a meeting date 30 days ahead, so tests never age into the past
+const FUTURE = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+
 const LEAD = {
   company_name: 'Acme Pumps', company_website: 'https://acme.com', industry: 'Industrial manufacturing',
   annual_revenue: '₹15–50 Cr', products_services: 'Industrial pumps\nValves', target_customers: 'OEMs, EPC companies',
@@ -43,7 +46,7 @@ async function post(base, data, type = 'application/json') {
 let base;
 beforeEach(async () => {
   saved = []; emails = []; crm = []; emailFail = crmFail = saveFail = false;
-  base = base || await start();
+  base = await start(); // fresh server per test: duplicate tracking is per server
 });
 after(() => servers.forEach((s) => s.close()));
 
@@ -81,6 +84,19 @@ test('missing field rejected and nothing stored', async () => {
   assert.equal(saved.length, 0);
 });
 
+test('meeting date: optional, but not in the past or malformed', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  assert.equal((await post(base, { ...LEAD, preferred_meeting_date: '', preferred_meeting_time: '' }))[0], 200);
+  assert.equal((await post(base, { ...LEAD, business_email: 'a@acme.com', preferred_meeting_date: today }))[0], 200);
+  assert.equal((await post(base, { ...LEAD, business_email: 'b@acme.com', preferred_meeting_date: FUTURE }))[0], 200);
+  for (const bad of ['2020-01-01', '2026-13-45', 'tomorrow']) {
+    const [code, body] = await post(base, { ...LEAD, preferred_meeting_date: bad });
+    assert.equal(code, 400, bad);
+    assert.match(body.error, /preferred_meeting_date/);
+  }
+  assert.equal(saved.length, 3);
+});
+
 test('bad email, header injection, wrong types rejected', async () => {
   assert.equal((await post(base, { ...LEAD, business_email: 'nope' }))[0], 400);
   assert.equal((await post(base, { ...LEAD, contact_name: 'A\r\nBcc: x@y.z' }))[0], 400);
@@ -102,7 +118,32 @@ test('honeypot pretends success and drops', async () => {
 test('meeting request needs a slot', async () => {
   assert.equal((await post(base, { ...LEAD, type: 'meeting_request' }))[0], 400);
   assert.equal((await post(base, { ...LEAD, type: 'meeting_request', requested_slot: 'Mon 10:00 IST' }))[0], 200);
-  assert.equal(crm[0].type, 'meeting_request');
+  assert.equal(saved[0].requested_slot, 'Mon 10:00 IST');
+});
+
+test('one email + one CRM record per lead: slot follow-up and resubmits are not re-sent', async () => {
+  const lead = { ...LEAD, preferred_meeting_date: FUTURE, preferred_meeting_time: '15:30' };
+  assert.equal((await post(base, lead))[0], 200);
+  assert.equal((await post(base, lead))[0], 200); // double click / retry
+  assert.equal((await post(base, { ...lead, business_email: 'T@ACME.com' }))[0], 200); // same person
+  assert.equal((await post(base, { ...lead, type: 'meeting_request', requested_slot: 'Mon 10:00 IST' }))[0], 200);
+  assert.equal(emails.length, 1);
+  assert.equal(crm.length, 1);
+  assert.equal(saved.length, 4); // everything still kept on disk
+  assert.deepEqual([crm[0].preferred_meeting_date, crm[0].preferred_meeting_time], [FUTURE, '15:30']);
+  assert.equal((await post(base, { ...lead, business_email: 'other@acme.com' }))[0], 200); // different lead
+  assert.equal(emails.length, 2);
+});
+
+test('parallel duplicates send once; failed delivery can be retried', async () => {
+  await Promise.all([post(base, LEAD), post(base, LEAD)]);
+  assert.equal(emails.length, 1);
+  const b2 = await start();
+  crmFail = emailFail = true;
+  assert.equal((await post(b2, LEAD))[0], 502);
+  crmFail = emailFail = false;
+  assert.equal((await post(b2, LEAD))[0], 200);
+  assert.equal(emails.length, 2);
 });
 
 test('one channel down still succeeds', async () => {
@@ -161,13 +202,20 @@ test('email: recipient, reply-to, subject and body', async (t) => {
   const sent = [];
   t.mock.method(nodemailer, 'createTransport', () => ({ sendMail: async (m) => sent.push(m) }));
   const { makeMailer } = require('./lead-server');
-  await makeMailer({ ...CFG, SMTP_HOST: 'smtp.test', SMTP_USER: 'no-reply@motm.tech' })({ ...LEAD, type: 'meeting_request', requested_slot: 'Mon 10:00 IST', received_at: 'now' });
+  await makeMailer({ ...CFG, SMTP_HOST: 'smtp.test', SMTP_USER: 'no-reply@motm.tech' })({ ...LEAD, preferred_meeting_date: '2026-11-02', preferred_meeting_time: '15:30', contact_name: 'A <b>&', received_at: 'now' });
   const m = sent[0];
   assert.deepEqual([m.to, m.replyTo, m.from], ['hello@motm.tech', 't@acme.com', 'no-reply@motm.tech']);
-  assert.equal(m.subject, 'Meeting request: Test User — Acme Pumps');
+  assert.equal(m.subject, 'New Lead – MOTMultiply Landing Page');
+  assert.match(m.html, /<h1[^>]*>New Lead – MOTMultiply Landing Page<\/h1>/);
+  for (const h of ['Contact details', 'Preferred meeting', 'Company information', 'Growth requirements', 'UTM attribution']) assert.match(m.html, new RegExp(h));
+  assert.match(m.html, /Preferred meeting date<\/td><td[^>]*>2026-11-02</);
+  assert.match(m.html, /Preferred meeting time<\/td><td[^>]*>15:30</);
+  assert.match(m.html, /A &lt;b&gt;&amp;/); // escaped
+  assert.match(m.html, /Referrals dried up\.<br>Two quarters now\./);
+  assert.doesNotMatch(m.html, /UTM medium/); // empty fields hidden
   assert.match(m.text, /Annual revenue: ₹15–50 Cr/);
   assert.match(m.text, /Growth challenges: Pipeline generation, Sales conversion\n/);
   assert.match(m.text, /Budget: ₹60,000\/month\nStart timeline: Within 30 days\nChallenge detail: Referrals dried up\.\nTwo quarters now\./);
-  assert.match(m.text, /Requested meeting slot: Mon 10:00 IST/);
+  assert.match(m.text, /Preferred meeting date: 2026-11-02\nPreferred meeting time: 15:30/);
   await assert.rejects(makeMailer({ ...CFG, SMTP_HOST: '' })(LEAD), /not configured/);
 });
