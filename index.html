@@ -11146,6 +11146,78 @@
       }
     }
 
+    /* ---------- Popup (header "Build My Growth Plan") ---------- */
+
+    .lf-modal {
+      width: min(1040px, calc(100% - 32px));
+      max-width: none;
+      max-height: calc(100dvh - 32px);
+      margin: auto;
+      padding: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      border: 0;
+      border-radius: 28px;
+      background: transparent;
+      color: inherit;
+    }
+
+    .lf-modal::backdrop {
+      background: rgba(15, 15, 15, .6);
+    }
+
+    .lf-modal[open] {
+      animation: lfIn .3s ease;
+    }
+
+    .lf-modal .lf-shell {
+      box-shadow: none;
+    }
+
+    body:has(.lf-modal[open]) {
+      overflow: hidden;
+    }
+
+    .lf-modal-close {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 50%;
+      background: #fff;
+      color: var(--lc-text);
+      font: inherit;
+      font-size: 26px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+    }
+
+    .lf-modal-close:focus-visible {
+      outline: 2px solid var(--lc-red);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 860px) {
+      .lf-modal {
+        width: calc(100% - 16px);
+        max-height: calc(100dvh - 16px);
+        border-radius: 22px;
+      }
+
+      .lf-modal-close {
+        top: 14px;
+        right: 14px;
+        width: 36px;
+        height: 36px;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .motm-lead-capture * {
         animation: none !important;
@@ -11563,6 +11635,11 @@
     </div>
   </div>
 
+  <!-- POPUP: the header "Build My Growth Plan" button moves the form card (.lf-shell) in here while open -->
+  <dialog class="lf-modal" id="lfModal" aria-label="Build My Growth Plan">
+    <button type="button" class="lf-modal-close" id="lfModalClose" aria-label="Close">&times;</button>
+  </dialog>
+
   <script>
     (function () {
 
@@ -11979,6 +12056,38 @@
 
         track("calendar_open", { booking_type: "calendar" });
         section.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+
+      /* =========================
+         POPUP (header "Build My Growth Plan")
+         The same form card is moved into the dialog and back, so its state and handlers are kept.
+      ========================= */
+
+      var modal = document.getElementById("lfModal");
+      var shell = section.querySelector(".lf-shell");
+      var shellHome = shell.parentNode;
+      var headerCta = document.querySelector(".site-header-cta");
+
+      if (modal && modal.showModal && headerCta) {
+        headerCta.addEventListener("click", function (e) {
+          e.preventDefault();
+          document.getElementById("site-header").classList.remove("is-open");   // close the mobile menu
+          document.querySelector(".site-menu-toggle").setAttribute("aria-expanded", "false");
+          modal.appendChild(shell);
+          modal.showModal();
+          modal.scrollTop = 0;
+        });
+        modal.addEventListener("close", function () {
+          shellHome.appendChild(shell);
+        });
+        document.getElementById("lfModalClose").addEventListener("click", function () {
+          modal.close();
+        });
+        // click on the dimmed backdrop closes it
+        modal.addEventListener("click", function (e) {
+          if (e.target === modal) modal.close();
+        });
       }
 
       render();
