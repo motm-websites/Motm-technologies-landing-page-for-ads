@@ -11393,10 +11393,15 @@
       padding: 0;
       overflow: auto;
       overscroll-behavior: contain;
+      scrollbar-width: none;   /* tall steps still scroll (wheel/touch/keys), without a bar over the rounded edge */
       border: 0;
       border-radius: 28px;
       background: transparent;
       color: inherit;
+    }
+
+    .lf-modal::-webkit-scrollbar {
+      display: none;   /* older Safari */
     }
 
     .lf-modal::backdrop {
@@ -11431,6 +11436,7 @@
       font: inherit;
       font-size: 26px;
       line-height: 1;
+      padding: 0 0 .32em;   /* the font draws × ~4px below its line box center; this lifts it to the button center */
       cursor: pointer;
       box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
     }
