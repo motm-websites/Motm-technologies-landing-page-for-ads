@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+
+AI crawlers — allowed for GEO/AEO indexing
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+Sitemap: https://motmultiply.com/sitemap.xml
