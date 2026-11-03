@@ -11,6 +11,26 @@
 
     gtag('config', 'G-NEZB3YCLN1');
   </script>
+  <!-- OpenAI Ads Measurement Pixel (OAIQ) -->
+  <script>
+    (function (w, d, s, u) {
+      if (w.oaiq) return;
+      var q = function () {
+        q.q.push(arguments);
+      };
+      q.q = [];
+      w.oaiq = q;
+      var js = d.createElement(s);
+      js.async = true;
+      js.src = u;
+      var f = d.getElementsByTagName(s)[0];
+      f.parentNode.insertBefore(js, f);
+    })(window, document, "script", "https://bzrcdn.openai.com/sdk/oaiq.min.js");
+
+    oaiq("init", {
+      pixelId: "DAHF5m1tSSfBJJgQHquxDd",
+    });
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
@@ -12273,6 +12293,7 @@
             utm_source: data.utm_source,
             utm_campaign: data.utm_campaign
           });
+          if (typeof window.oaiq === "function") window.oaiq("measure", "lead_created", { type: "customer_action" });
           showBooking(data);
         }).catch(function (err) {
           console.error(err);   // the real cause: e.g. 400 "Missing: ...", 404/405 (no backend), 502 (email + CRM both down)
