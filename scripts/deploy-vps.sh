@@ -17,6 +17,13 @@ rsync -a "$REPO/index.html" "$REPO/favicon-motm.png" \
 rsync -a --delete "$REPO/images/" "$WEB/images/"
 rsync -a --delete "$REPO/insights/" "$WEB/insights/"
 rsync -a --delete "$REPO/case-studies/" "$WEB/case-studies/"
+# QuickSEO pages. Without this line new pages were committed to GitHub but
+# never copied to the live site, so they stayed "not found".
+if [ -d "$REPO/pseo-pages" ]; then
+  mkdir -p "$WEB/pseo-pages"
+  rsync -a "$REPO/pseo-pages/" "$WEB/pseo-pages/"
+  echo "Copied QuickSEO pages: $(ls "$REPO/pseo-pages" | grep -c "\.html$")"
+fi
 
 # Copy root-level SEO and Google verification files.
 install -m 0644 "$REPO/sitemap.xml" "$REPO/robots.txt" "$REPO/google8a75b9f8d97a9f01.html" "$WEB/"
